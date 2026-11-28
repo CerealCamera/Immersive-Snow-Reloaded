@@ -5,6 +5,7 @@ import net.cerealcamera.immersive_snow_reloaded.hook.SnowRealMagicHook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -73,7 +74,7 @@ public class Logic {
         if (SERENE_SEASONS) {
             Season season = SereneSeasonsHook.getCurrentSeason(level);
 
-            if (Math.random() < getProcessChance()) {
+            if (Mth.randomBetween(level.getRandom(), 0, 1) < getProcessChance()) {
                 removeLeafLitter(level, biome, topPos, topState, topWhitelisted, season == Season.WINTER || season == Season.SPRING);
                 if (snowAndFreeze(level, biome, blockPos, topPos, blockState, topState, topWhitelisted))
                     melt(level, biome, blockPos, topPos, blockState, topState, topWhitelisted);
