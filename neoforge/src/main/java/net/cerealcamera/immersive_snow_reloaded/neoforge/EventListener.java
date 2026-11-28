@@ -36,6 +36,13 @@ public class EventListener {
     }
 
     @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        LevelAccessor level = event.getLevel();
+        if (level.isClientSide()) return;
+        ImmersiveSnowReloadedEvents.onChunkUnload((ServerLevel) level, event.getChunk());
+    }
+
+    @SubscribeEvent
     public static void onWorldTick(LevelTickEvent.Post event) {
         Level level = event.getLevel();
         if (level.isClientSide()) return;

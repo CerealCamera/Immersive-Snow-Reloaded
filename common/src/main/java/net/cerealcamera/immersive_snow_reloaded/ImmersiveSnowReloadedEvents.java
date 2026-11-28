@@ -28,6 +28,12 @@ public class ImmersiveSnowReloadedEvents {
        Queue.tryAdd(chunk.getPos(), false);
     }
 
+    public static void onChunkUnload(ServerLevel level, ChunkAccess chunk) {
+        if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
+        Queue.remove(chunk.getPos());
+        Memory.forget(chunk.getPos());
+    }
+
     public static void onWorldTick(ServerLevel level) {
         MinecraftServerInvoker server = (MinecraftServerInvoker) level.getServer();
         if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
@@ -49,7 +55,7 @@ public class ImmersiveSnowReloadedEvents {
         for (int i = 0; i < Mth.clamp(Queue.size(), 0, Configuration.data.maxChunksToProcessPerTick); i++) {
             Queue.Entry entry = Queue.pop();
             ChunkPos chunkPos = entry.pos();
-            int sittingFor = entry.sittingFor();
+            int sittingFor = entry.waitingFor();
 
             // Check that not only the chunk is loaded, but its neighbors too. This is because, when sending block
             // updates that cross a chunk boundary, it will block until that chunk is loaded, which will cause
@@ -61,8 +67,8 @@ public class ImmersiveSnowReloadedEvents {
                     || !level.hasChunk(chunkPos.x() - 1, chunkPos.z() + 1)
                     || !level.hasChunk(chunkPos.x() + 1, chunkPos.z() + 1))
             {
-                if (sittingFor < 100) {
-                    Queue.add(new Queue.Entry(chunkPos, sittingFor + 1), false);
+                if (sittingFor < 100 || Configuration.data.onlyReleaseOnUnload) {
+                    Queue.add(new Queue.Entry(chunkPos, Configuration.data.onlyReleaseOnUnload ? 0 : sittingFor + 1), false);
                     i--; // Act as if we never began processing this chunk, to make sure we at least process something.
                 } else {
                     // It's been sitting for a while, and it's still not loaded. Let's just forget it -- it'll make its

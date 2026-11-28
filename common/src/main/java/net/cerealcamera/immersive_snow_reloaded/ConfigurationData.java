@@ -19,9 +19,14 @@ public class ConfigurationData {
     public int maxChunksToProcessPerTick = 10;
 
     /**
-     * How large the difference in processChance needs to be to process the same chunk (from 0.0 to 1.0).
+     * How large the difference in processChance needs to be to process the same chunk again (from 0.0 to 1.0).
      */
     public double memoryThreshold = 0.1;
+
+    /**
+     * Whether to only release chunks from the queue and memory when they unload.
+     */
+    public boolean onlyReleaseOnUnload = true;
 
     /**
      * Whether to only replace air, leaf litter, ice and Snow! Real Magic! compatible blocks.
@@ -53,6 +58,4 @@ public class ConfigurationData {
      * Whether to add ticking chunks to the queue for reprocessing.
      */
     public boolean recalculateLoadedChunks = false;
-
-    //TODO: add onlyRemoveChunksFromQueueOnUnload option, on by default
 }
