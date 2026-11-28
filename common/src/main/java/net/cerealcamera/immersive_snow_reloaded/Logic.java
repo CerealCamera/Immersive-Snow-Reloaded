@@ -189,14 +189,14 @@ public class Logic {
     }
 
     public static double getProcessChance() {
-        return seasonalTicks / 2000.0;
+        return seasonalTicks / 3000.0;
     }
 
     public static void incrementSeasonalTicks(int seasonalTicks) {
-        Logic.seasonalTicks = Math.clamp(Logic.seasonalTicks + seasonalTicks, 0, 2000);
+        Logic.seasonalTicks = Mth.clamp(Logic.seasonalTicks + seasonalTicks, 0, 3000);
     }
 
     public static void setSeasonalTicks(int seasonalTicks) {
-        Logic.seasonalTicks = Math.clamp(seasonalTicks, 0, 2000);
+        Logic.seasonalTicks = Mth.clamp(seasonalTicks, 0, 3000);
     }
 }

@@ -49,6 +49,10 @@ public class ConfigurationData {
      */
     public ArrayList<String> blockBlacklist = new ArrayList<>();
 
+    /**
+     * Whether to add ticking chunks to the queue for reprocessing.
+     */
+    public boolean recalculateLoadedChunks = false;
+
     //TODO: add onlyRemoveChunksFromQueueOnUnload option, on by default
-    //TODO: add recalculateLoadedChunksLive option
 }
