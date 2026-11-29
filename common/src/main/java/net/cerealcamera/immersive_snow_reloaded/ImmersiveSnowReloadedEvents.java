@@ -1,6 +1,5 @@
 package net.cerealcamera.immersive_snow_reloaded;
 
-import net.cerealcamera.immersive_snow_reloaded.hook.SereneSeasonsHook;
 import net.cerealcamera.immersive_snow_reloaded.mixin.ChunkMapAccessor;
 import net.cerealcamera.immersive_snow_reloaded.mixin.MinecraftServerInvoker;
 import net.minecraft.server.level.ChunkHolder;
@@ -8,12 +7,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import sereneseasons.api.season.Season;
 
 public class ImmersiveSnowReloadedEvents {
     private static final boolean SERENE_SEASONS = ModHooks.sereneSeasonsLoaded();
 
     public static void onLevelLoad(ServerLevel level) {
+        // TODO: persistent seasonalTicks
         Queue.clear();
         Memory.erase();
     }
@@ -25,7 +24,7 @@ public class ImmersiveSnowReloadedEvents {
 
     public static void onChunkLoad(ServerLevel level, ChunkAccess chunk) {
        if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
-       Queue.tryAdd(chunk.getPos(), false);
+       Queue.tryAdd(level, chunk.getPos(), false);
     }
 
     public static void onChunkUnload(ServerLevel level, ChunkAccess chunk) {
@@ -39,12 +38,7 @@ public class ImmersiveSnowReloadedEvents {
         if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
 
         if (SERENE_SEASONS) {
-            Season season = SereneSeasonsHook.getCurrentSeason(level);
-
-            if (season == Season.WINTER && level.getWeatherData().isRaining())
-                Logic.incrementSeasonalTicks(1);
-            else if (season == Season.SPRING)
-                Logic.incrementSeasonalTicks(level.getWeatherData().isRaining() ? 2 : 1);
+            Logic.incrementSeasonalTicks(level);
         }
 
         if (Queue.isEmpty()) {
@@ -68,13 +62,15 @@ public class ImmersiveSnowReloadedEvents {
                     || !level.hasChunk(chunkPos.x() + 1, chunkPos.z() + 1))
             {
                 if (sittingFor < 100 || Configuration.data.onlyReleaseOnUnload) {
-                    Queue.add(new Queue.Entry(chunkPos, Configuration.data.onlyReleaseOnUnload ? 0 : sittingFor + 1), false);
-                    i--; // Act as if we never began processing this chunk, to make sure we at least process something.
+                    Queue.add(new Queue.Entry(chunkPos, sittingFor + 1), false);
+                    if (sittingFor >= 100)
+                        Memory.forget(chunkPos);
                 } else {
                     // It's been sitting for a while, and it's still not loaded. Let's just forget it -- it'll make its
                     // way back into the queue eventually.
                     Memory.forget(chunkPos);
                 }
+                i--; // Act as if we never began processing this chunk, to make sure we at least process something.
                 continue;
             }
 
@@ -95,7 +91,7 @@ public class ImmersiveSnowReloadedEvents {
 
         ChunkMapAccessor chunkMap = (ChunkMapAccessor) level.getChunkSource().chunkMap;
         for (ChunkHolder chunk : chunkMap.getVisibleChunkMap().values()) {
-            Queue.tryAdd(chunk.getPos(), false);
+            Queue.tryAdd(level, chunk.getPos(), false);
         }
     }
 }

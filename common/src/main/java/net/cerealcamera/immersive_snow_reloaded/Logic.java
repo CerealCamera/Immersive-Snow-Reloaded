@@ -25,6 +25,7 @@ public class Logic {
 
     private static final ArrayList<String> strictReplacementWhitelist = new ArrayList<>(Set.of("minecraft:air", "minecraft:water", "minecraft:ice", "minecraft:snow", "minecraft:leaf_litter"));
 
+    private static int coldSeasonalTicks = 0;
     private static int seasonalTicks = 0;
 
     /**
@@ -74,12 +75,16 @@ public class Logic {
         if (SERENE_SEASONS) {
             Season season = SereneSeasonsHook.getCurrentSeason(level);
 
-            if (Mth.randomBetween(level.getRandom(), 0, 1) < getProcessChance()) {
-                removeLeafLitter(level, biome, topPos, topState, topWhitelisted, season == Season.WINTER || season == Season.SPRING);
+            if (Mth.randomBetween(level.getRandom(), 0, 1) < getProcessChanceForBiome(level, biome, topPos)) {
+                removeLeafLitter(level, biome, topPos, topState, topWhitelisted, season == Season.WINTER || season == Season.SPRING
+                        || (SereneSeasonsHook.isColdBiome(level, biome, topPos) && SereneSeasonsHook.getCurrentSubSeason(level) == Season.SubSeason.LATE_AUTUMN));
                 if (snowAndFreeze(level, biome, blockPos, topPos, blockState, topState, topWhitelisted))
                     melt(level, biome, blockPos, topPos, blockState, topState, topWhitelisted);
             } else if (!biome.coldEnoughToSnow(topPos, level.getSeaLevel())) {
-                if (season == Season.WINTER) {
+                // TODO: faster freezing in some cases
+                // TODO: strictReplacement compat
+                if (season == Season.WINTER
+                        || (SereneSeasonsHook.isColdBiome(level, biome, topPos) && SereneSeasonsHook.getCurrentSubSeason(level) == Season.SubSeason.LATE_AUTUMN)) {
                     if (blockState.is(Blocks.ICE)) {
                         Utils.setBlock(level, blockPos, IceBlock.meltsInto());
                         level.neighborChanged(blockPos, IceBlock.meltsInto().getBlock(), null);
@@ -92,8 +97,8 @@ public class Logic {
                             SnowRealMagicHook.melt(level, blockPos, blockState);
                     }
                 } else {
-                    if (season == Season.SPRING && SereneSeasonsHook.coldEnoughToSnowInSeason(level, biome, topPos, Season.SubSeason.MID_WINTER)) {
-                        if (!topState.is(Blocks.SNOW) && Blocks.SNOW.defaultBlockState().canSurvive(level, topPos) && topWhitelisted) {
+                    if (season == Season.SPRING && coldEnoughToSnowInWinter(level, biome, topPos)) {
+                        if (topState.isAir() && Blocks.SNOW.defaultBlockState().canSurvive(level, topPos) && topWhitelisted) {
                             Utils.setBlock(level, topPos, Blocks.SNOW.defaultBlockState());
                         } else if (SNOW_REAL_MAGIC) {
                             if (SnowRealMagicHook.canReplaceBlock(topState) && !SnowRealMagicHook.canMelt(topState))
@@ -125,7 +130,9 @@ public class Logic {
         }
     }
 
-    /** Returns true if no blocks were processed */
+    /**
+     * Returns true if no blocks were processed
+     */
     private static boolean snowAndFreeze(ServerLevel level, Biome biome, BlockPos blockPos, BlockPos topPos, BlockState blockState, BlockState topState, boolean topWhitelisted) {
         if (biome.shouldSnow(level, topPos) && !topState.is(Blocks.SNOW) && Blocks.SNOW.defaultBlockState().canSurvive(level, topPos) && topWhitelisted) {
             Utils.setBlock(level, topPos, Blocks.SNOW.defaultBlockState());
@@ -188,15 +195,52 @@ public class Logic {
         return biome.coldEnoughToSnow(pos, level.getSeaLevel());
     }
 
-    public static double getProcessChance() {
-        return seasonalTicks / 3000.0;
+    private static boolean coldEnoughToSnowInWinter(Level level, Biome biome, BlockPos pos) {
+        // TODO: figure out what checks are actually needed here
+        return SereneSeasonsHook.coldEnoughToSnowInSeason(level, biome, pos, Season.SubSeason.MID_WINTER) && (shouldMelt(level, biome, pos) || coldEnoughToSnow(level, biome, pos));
     }
 
-    public static void incrementSeasonalTicks(int seasonalTicks) {
-        Logic.seasonalTicks = Mth.clamp(Logic.seasonalTicks + seasonalTicks, 0, 3000);
+    public static double getProcessChanceForBiome(Level level, Biome biome, BlockPos blockPos) {
+        return getProcessChance(level, SereneSeasonsHook.isColdBiome(level, biome, blockPos), true);
+    }
+
+    public static double getProcessChance(Level level, boolean cold, boolean strict) {
+        if (cold) {
+            Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
+
+            if (!strict && season.getSeason() == Season.AUTUMN && season != Season.SubSeason.LATE_AUTUMN)
+                return 0;
+            return coldSeasonalTicks / 64000.0;
+        }
+        return seasonalTicks / 4000.0;
+    }
+
+    public static void incrementSeasonalTicks(ServerLevel level) {
+        Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
+
+        int seasonalTicks = 0;
+        if (season.getSeason() == Season.SPRING)
+            seasonalTicks = 1;
+        else if (season.getSeason() == Season.WINTER && level.getWeatherData().isRaining())
+            seasonalTicks = 1;
+
+        int coldSeasonalTicks = 0;
+        if (season.getSeason() == Season.WINTER || season == Season.SubSeason.LATE_AUTUMN && level.getWeatherData().isRaining()) {
+            coldSeasonalTicks = 1;
+            if (season.getSeason() == Season.WINTER) coldSeasonalTicks++;
+        } else if (season.getSeason() == Season.SPRING && season != Season.SubSeason.EARLY_SPRING) {
+            coldSeasonalTicks = 16;
+        }
+
+        Logic.seasonalTicks = Mth.clamp(Logic.seasonalTicks + seasonalTicks, 0, 4000);
+        Logic.coldSeasonalTicks = Mth.clamp(Logic.coldSeasonalTicks + coldSeasonalTicks, 0, 64000);
     }
 
     public static void setSeasonalTicks(int seasonalTicks) {
-        Logic.seasonalTicks = Mth.clamp(seasonalTicks, 0, 3000);
+        Logic.seasonalTicks = Mth.clamp(seasonalTicks, 0, 4000);
+    }
+
+    public static void setColdSeasonalTicks(int seasonalTicks) {
+        coldSeasonalTicks = Mth.clamp(seasonalTicks, 0, 64000);
     }
 }
