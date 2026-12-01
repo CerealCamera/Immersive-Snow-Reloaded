@@ -25,9 +25,6 @@ public class Logic {
 
     private static final ArrayList<String> strictReplacementWhitelist = new ArrayList<>(Set.of("minecraft:air", "minecraft:water", "minecraft:ice", "minecraft:snow", "minecraft:leaf_litter"));
 
-    private static int coldSeasonalTicks = 0;
-    private static int seasonalTicks = 0;
-
     /**
      * Iterates over all (X, Z) combinations within a chunk and runs snow recalculation logic on them.
      *
@@ -203,46 +200,6 @@ public class Logic {
     }
 
     public static double getProcessChanceForBiome(Level level, Biome biome, BlockPos blockPos) {
-        return getProcessChance(level, SereneSeasonsHook.isColdBiome(level, biome, blockPos), true);
-    }
-
-    public static double getProcessChance(Level level, boolean cold, boolean strict) {
-        if (cold) {
-            Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
-
-            if (!strict && season.getSeason() == Season.AUTUMN && season != Season.SubSeason.LATE_AUTUMN)
-                return 0;
-            return coldSeasonalTicks / 64000.0;
-        }
-        return seasonalTicks / 4000.0;
-    }
-
-    public static void incrementSeasonalTicks(ServerLevel level) {
-        Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
-
-        int seasonalTicks = 0;
-        if (season.getSeason() == Season.SPRING)
-            seasonalTicks = 1;
-        else if (season.getSeason() == Season.WINTER && level.getWeatherData().isRaining())
-            seasonalTicks = 1;
-
-        int coldSeasonalTicks = 0;
-        if (season.getSeason() == Season.WINTER || season == Season.SubSeason.LATE_AUTUMN && level.getWeatherData().isRaining()) {
-            coldSeasonalTicks = 1;
-            if (season.getSeason() == Season.WINTER) coldSeasonalTicks++;
-        } else if (season.getSeason() == Season.SPRING && season != Season.SubSeason.EARLY_SPRING) {
-            coldSeasonalTicks = 16;
-        }
-
-        Logic.seasonalTicks = Mth.clamp(Logic.seasonalTicks + seasonalTicks, 0, 4000);
-        Logic.coldSeasonalTicks = Mth.clamp(Logic.coldSeasonalTicks + coldSeasonalTicks, 0, 64000);
-    }
-
-    public static void setSeasonalTicks(int seasonalTicks) {
-        Logic.seasonalTicks = Mth.clamp(seasonalTicks, 0, 4000);
-    }
-
-    public static void setColdSeasonalTicks(int seasonalTicks) {
-        coldSeasonalTicks = Mth.clamp(seasonalTicks, 0, 64000);
+        return SeasonalLogic.getProcessChance(level, SereneSeasonsHook.isColdBiome(level, biome, blockPos), true);
     }
 }

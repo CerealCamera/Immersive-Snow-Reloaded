@@ -15,7 +15,7 @@ public class Memory {
     public static void remember(Level level, ChunkPos chunkPos) {
         identifiers.add(chunkPos);
         if (SERENE_SEASONS)
-            entries.add(new Entry(Logic.getProcessChance(level, false, false), Logic.getProcessChance(level, true, false)));
+            entries.add(new Entry(SeasonalLogic.getProcessChance(level, false, false), SeasonalLogic.getProcessChance(level, true, false)));
     }
 
     public static void forget(ChunkPos chunkPos) {
@@ -38,8 +38,8 @@ public class Memory {
         if (index == -1) return 1;
 
         Entry entry = entries.get(index);
-        double difference = Logic.getProcessChance(level, false, false) - entry.seasonalTicks;
-        double coldDifference = Logic.getProcessChance(level, true, false) - entry.coldSeasonalTicks;
+        double difference = SeasonalLogic.getProcessChance(level, false, false) - entry.seasonalTicks;
+        double coldDifference = SeasonalLogic.getProcessChance(level, true, false) - entry.coldSeasonalTicks;
 
         return Math.max(difference, coldDifference);
     }

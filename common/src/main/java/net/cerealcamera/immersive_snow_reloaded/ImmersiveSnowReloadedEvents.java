@@ -1,7 +1,9 @@
 package net.cerealcamera.immersive_snow_reloaded;
 
+import net.cerealcamera.immersive_snow_reloaded.hook.SereneSeasonsHook;
 import net.cerealcamera.immersive_snow_reloaded.mixin.ChunkMapAccessor;
 import net.cerealcamera.immersive_snow_reloaded.mixin.MinecraftServerInvoker;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -12,7 +14,19 @@ public class ImmersiveSnowReloadedEvents {
     private static final boolean SERENE_SEASONS = ModHooks.sereneSeasonsLoaded();
 
     public static void onLevelLoad(ServerLevel level) {
-        // TODO: persistent seasonalTicks
+        if (SERENE_SEASONS) {
+            MinecraftServer server = level.getServer();
+
+            SeasonalSavedData savedData = server.getDataStorage().get(SeasonalSavedData.ID);
+
+            if (savedData == null) {
+                SereneSeasonsHook.setApproximateSeasonalTicks(level);
+            } else {
+                SeasonalLogic.setSeasonalTicks(level, savedData.getSeasonalTicks());
+                SeasonalLogic.setColdSeasonalTicks(level, savedData.getColdSeasonalTicks());
+            }
+        }
+
         Queue.clear();
         Memory.erase();
     }
@@ -38,7 +52,7 @@ public class ImmersiveSnowReloadedEvents {
         if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
 
         if (SERENE_SEASONS) {
-            Logic.incrementSeasonalTicks(level);
+            SeasonalLogic.incrementSeasonalTicks(level);
         }
 
         if (Queue.isEmpty()) {
