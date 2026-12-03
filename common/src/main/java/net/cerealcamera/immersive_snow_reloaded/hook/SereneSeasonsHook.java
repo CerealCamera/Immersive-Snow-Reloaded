@@ -11,6 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import sereneseasons.api.season.Season;
 import sereneseasons.api.season.SeasonChangedEvent;
 import sereneseasons.api.season.SeasonHelper;
+import sereneseasons.init.ModTags;
 import sereneseasons.season.SeasonHooks;
 
 // Code adapted from Snow Real Magic mod
@@ -42,7 +43,7 @@ public class SereneSeasonsHook {
             Season.SubSeason prevSeason = event.getPrevSeason();
             Season.SubSeason newSeason = event.getNewSeason();
 
-            if (prevSeason != getPrevSeason(newSeason) && (newSeason.getSeason() == Season.WINTER || newSeason.getSeason() == Season.SPRING)) {
+            if (prevSeason != getPrevSeason(newSeason) && (newSeason.getSeason() == Season.WINTER || newSeason.getSeason() == Season.SPRING || newSeason == Season.SubSeason.LATE_AUTUMN)) {
                 setApproximateSeasonalTicks(level);
             } else if (prevSeason.getSeason() != newSeason.getSeason()) {
                 if (newSeason.getSeason() == Season.WINTER || newSeason.getSeason() == Season.SPRING) {
@@ -53,8 +54,8 @@ public class SereneSeasonsHook {
                     SeasonalLogic.setSeasonalTicks(level, 2000);
                     SeasonalLogic.setColdSeasonalTicks(level, 32000);
                 } else {
-                    SeasonalLogic.setSeasonalTicks(level, 4000);
-                    SeasonalLogic.setColdSeasonalTicks(level, 64000);
+                    SeasonalLogic.setSeasonalTicks(level, 3000);
+                    SeasonalLogic.setColdSeasonalTicks(level, 48000);
                 }
             } else if (newSeason == Season.SubSeason.LATE_AUTUMN) {
                 SeasonalLogic.setColdSeasonalTicks(level, 0);
@@ -66,6 +67,12 @@ public class SereneSeasonsHook {
 
     public static void setApproximateSeasonalTicks(Level level) {
         Season.SubSeason season = getCurrentSubSeason(level);
+
+        if (season == Season.SubSeason.LATE_AUTUMN) {
+            SeasonalLogic.setSeasonalTicks(level, 3000);
+            SeasonalLogic.setColdSeasonalTicks(level, 32000);
+            return;
+        }
 
         SeasonalLogic.setSeasonalTicks(level, season == Season.SubSeason.EARLY_SPRING || season == Season.SubSeason.EARLY_WINTER ? 1500 : 4000);
         SeasonalLogic.setColdSeasonalTicks(level, season == Season.SubSeason.MID_SPRING ? 32000 : 64000);
@@ -93,5 +100,10 @@ public class SereneSeasonsHook {
 
     public static boolean isColdBiome(Level level, Biome biome, BlockPos pos) {
         return coldEnoughToSnowInSeason(level, biome, pos, Season.SubSeason.LATE_AUTUMN);
+    }
+
+    public static boolean isSeasonal(Biome biome) {
+        Holder<Biome> biomeHolder = Holder.direct(biome);
+        return !biomeHolder.is(ModTags.Biomes.BLACKLISTED_BIOMES) && !biomeHolder.is(ModTags.Biomes.TROPICAL_BIOMES);
     }
 }

@@ -6,13 +6,20 @@ import net.minecraft.world.level.Level;
 import sereneseasons.api.season.Season;
 
 public class SeasonalLogic {
-    private static SeasonalSavedData getSeasonalSavedData(Level level) {
-        return level.getServer().getDataStorage().computeIfAbsent(SeasonalSavedData.ID);
+    private static SeasonalSavedData savedData;
+
+    public static void init(Level level) {
+        savedData = level.getServer().getDataStorage().computeIfAbsent(SeasonalSavedData.ID);
+
+        if (level.getServer().getDataStorage().get(SeasonalSavedData.ID) == null) {
+            SereneSeasonsHook.setApproximateSeasonalTicks(level);
+        } else {
+            setSeasonalTicks(level, savedData.getSeasonalTicks());
+            setColdSeasonalTicks(level, savedData.getColdSeasonalTicks());
+        }
     }
 
     public static double getProcessChance(Level level, boolean cold, boolean strict) {
-        SeasonalSavedData savedData = getSeasonalSavedData(level);
-
         if (cold) {
             Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
 
@@ -40,19 +47,15 @@ public class SeasonalLogic {
             coldSeasonalTicks = 16;
         }
 
-        SeasonalSavedData savedData = getSeasonalSavedData(level);
-
         savedData.setSeasonalTicks(savedData.getSeasonalTicks() + seasonalTicks);
         savedData.setColdSeasonalTicks(savedData.getColdSeasonalTicks() + coldSeasonalTicks);
     }
 
     public static void setSeasonalTicks(Level level, int seasonalTicks) {
-        SeasonalSavedData savedData = getSeasonalSavedData(level);
         savedData.setSeasonalTicks(seasonalTicks);
     }
 
     public static void setColdSeasonalTicks(Level level, int coldSeasonalTicks) {
-        SeasonalSavedData savedData = getSeasonalSavedData(level);
         savedData.setColdSeasonalTicks(coldSeasonalTicks);
     }
 }

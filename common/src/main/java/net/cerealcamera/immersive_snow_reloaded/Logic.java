@@ -61,12 +61,15 @@ public class Logic {
         // Heightmaps always return the block they are looking for... plus one.
         // `topPos` and `topState` are the position and state of the *non-collision block* above (air, snow, etc.)
         // `blockPos` and `blockState` are the actual motion-blocking block (grass, ice, water, leaves, etc.)
+        Biome biome = level.getBiome(topPos).value();
+
+        if (SERENE_SEASONS)
+            if (!SereneSeasonsHook.isSeasonal(biome)) return;
+
         BlockPos blockPos = topPos.below();
 
         BlockState topState = level.getBlockState(topPos);
         BlockState blockState = level.getBlockState(blockPos);
-
-        Biome biome = level.getBiome(topPos).value();
 
         String topId = BuiltInRegistries.BLOCK.getKey(topState.getBlock()).toString();
         String blockId = BuiltInRegistries.BLOCK.getKey(blockState.getBlock()).toString();

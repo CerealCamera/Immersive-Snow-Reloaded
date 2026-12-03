@@ -1,9 +1,7 @@
 package net.cerealcamera.immersive_snow_reloaded;
 
-import net.cerealcamera.immersive_snow_reloaded.hook.SereneSeasonsHook;
 import net.cerealcamera.immersive_snow_reloaded.mixin.ChunkMapAccessor;
 import net.cerealcamera.immersive_snow_reloaded.mixin.MinecraftServerInvoker;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -15,16 +13,7 @@ public class ImmersiveSnowReloadedEvents {
 
     public static void onLevelLoad(ServerLevel level) {
         if (SERENE_SEASONS) {
-            MinecraftServer server = level.getServer();
-
-            SeasonalSavedData savedData = server.getDataStorage().get(SeasonalSavedData.ID);
-
-            if (savedData == null) {
-                SereneSeasonsHook.setApproximateSeasonalTicks(level);
-            } else {
-                SeasonalLogic.setSeasonalTicks(level, savedData.getSeasonalTicks());
-                SeasonalLogic.setColdSeasonalTicks(level, savedData.getColdSeasonalTicks());
-            }
+            SeasonalLogic.init(level);
         }
 
         Queue.clear();
@@ -76,9 +65,7 @@ public class ImmersiveSnowReloadedEvents {
                     || !level.hasChunk(chunkPos.x() + 1, chunkPos.z() + 1))
             {
                 if (sittingFor < 100 || Configuration.data.onlyReleaseOnUnload) {
-                    Queue.add(new Queue.Entry(chunkPos, sittingFor + 1), false);
-                    if (sittingFor >= 100)
-                        Memory.forget(chunkPos);
+                    Queue.add(new Queue.Entry(chunkPos, Configuration.data.onlyReleaseOnUnload ? 0 : sittingFor + 1), false);
                 } else {
                     // It's been sitting for a while, and it's still not loaded. Let's just forget it -- it'll make its
                     // way back into the queue eventually.

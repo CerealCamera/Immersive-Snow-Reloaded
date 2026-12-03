@@ -3,41 +3,31 @@ package net.cerealcamera.immersive_snow_reloaded;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 
 public class Memory {
     // TODO: fix some chunks not staying in the queue and some chunks not recalculating
     private static final boolean SERENE_SEASONS = ModHooks.sereneSeasonsLoaded();
 
-    private static final ArrayList<ChunkPos> identifiers = new ArrayList<>();
-    private static final ArrayList<Entry> entries = new ArrayList<>();
+    private static final HashMap<ChunkPos, Entry> data = new HashMap<ChunkPos, Entry>();
 
     public static void remember(Level level, ChunkPos chunkPos) {
-        identifiers.add(chunkPos);
-        if (SERENE_SEASONS)
-            entries.add(new Entry(SeasonalLogic.getProcessChance(level, false, false), SeasonalLogic.getProcessChance(level, true, false)));
+        data.put(chunkPos, getEntry(level));
     }
 
     public static void forget(ChunkPos chunkPos) {
-        int index = identifiers.indexOf(chunkPos);
-        if (index == -1) return;
-
-        identifiers.remove(index);
-        entries.remove(index);
+        data.remove(chunkPos);
     }
 
     public static boolean shouldRecalculate(Level level, ChunkPos chunkPos) {
-        boolean shouldRecalculate = SERENE_SEASONS ? getDifference(level, chunkPos) >= Configuration.data.memoryThreshold : !identifiers.contains(chunkPos);
+        boolean shouldRecalculate = SERENE_SEASONS ? getDifference(level, chunkPos) >= Configuration.data.memoryThreshold : !data.containsKey(chunkPos);
 
         if (shouldRecalculate) forget(chunkPos); // Clear out so memory doesn't grow forever
         return shouldRecalculate;
     }
 
     private static double getDifference(Level level, ChunkPos chunkPos) {
-        int index = identifiers.indexOf(chunkPos);
-        if (index == -1) return 1;
-
-        Entry entry = entries.get(index);
+        Entry entry = data.getOrDefault(chunkPos, new Entry(-1, -1));
         double difference = SeasonalLogic.getProcessChance(level, false, false) - entry.seasonalTicks;
         double coldDifference = SeasonalLogic.getProcessChance(level, true, false) - entry.coldSeasonalTicks;
 
@@ -45,8 +35,12 @@ public class Memory {
     }
 
     public static void erase() {
-        identifiers.clear();
-        entries.clear();
+        data.clear();
+    }
+
+    private static Entry getEntry(Level level) {
+        if (SERENE_SEASONS) return new Entry(SeasonalLogic.getProcessChance(level, false, false), SeasonalLogic.getProcessChance(level, true, false));
+        return new Entry(0, 0);
     }
 
     private record Entry(double seasonalTicks, double coldSeasonalTicks) {}
