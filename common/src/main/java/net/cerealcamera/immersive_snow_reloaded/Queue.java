@@ -1,7 +1,6 @@
 package net.cerealcamera.immersive_snow_reloaded;
 
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,9 +16,8 @@ public class Queue {
     private static final ArrayList<ChunkPos> nextTickChunks = new ArrayList<>();
 
     /** Tries to add a chunk to the queue, only if it has been forgotten. */
-    public static void tryAdd(Level level, ChunkPos chunkPos, boolean currentTick) {
-        if (Memory.shouldRecalculate(level, chunkPos)) {
-            Memory.remember(level, chunkPos);
+    public static void tryAdd(ChunkPos chunkPos, boolean currentTick) {
+        if (!currentTickChunks.contains(chunkPos) && !nextTickChunks.contains(chunkPos)) {
             add(new Entry(chunkPos, 0), currentTick);
         }
     }

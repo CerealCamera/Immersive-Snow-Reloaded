@@ -62,7 +62,6 @@ public class Command {
 
     private static int forget(CommandContext<CommandSourceStack> context) {
         Queue.clear();
-        Memory.erase();
         sendResponse(context, "Cleared queue and forgot all chunks");
         return 1;
     }
