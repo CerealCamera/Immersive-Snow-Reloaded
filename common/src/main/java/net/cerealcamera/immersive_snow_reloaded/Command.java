@@ -55,7 +55,7 @@ public class Command {
         BlockPos blockPos = Objects.requireNonNull(context.getSource().getPlayer()).blockPosition();
 
         ChunkPos pos = new ChunkPos(blockPos.getX(), blockPos.getZ());
-        Queue.add(new Queue.Entry(pos, 0), true);
+        Queue.add(pos, true);
         sendResponse(context, String.format("Added chunk at %s %s to queue", pos.x(), pos.z()));
         return 1;
     }

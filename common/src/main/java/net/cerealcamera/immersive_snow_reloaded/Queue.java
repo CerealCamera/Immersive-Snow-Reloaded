@@ -3,11 +3,8 @@ package net.cerealcamera.immersive_snow_reloaded;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 
 public class Queue {
-    /** Contains the time a chunk has been waiting in either queue */
-    private static final HashMap<ChunkPos, Integer> waitTimeMap = new HashMap<>();
 
     /** Queue for chunks to be processed in the current tick. */
     private static final ArrayList<ChunkPos> currentTickChunks = new ArrayList<>();
@@ -18,15 +15,14 @@ public class Queue {
     /** Tries to add a chunk to the queue, only if it has been forgotten. */
     public static void tryAdd(ChunkPos chunkPos, boolean currentTick) {
         if (!currentTickChunks.contains(chunkPos) && !nextTickChunks.contains(chunkPos)) {
-            add(new Entry(chunkPos, 0), currentTick);
+            add(chunkPos, currentTick);
         }
     }
 
     /** Immediately adds an entry to the queue. */
-    public static void add(Entry entry, boolean currentTick) {
-        if (currentTick) currentTickChunks.add(entry.pos);
-        else nextTickChunks.add(entry.pos);
-        waitTimeMap.put(entry.pos, entry.waitingFor);
+    public static void add(ChunkPos chunkPos, boolean currentTick) {
+        if (currentTick) currentTickChunks.add(chunkPos);
+        else nextTickChunks.add(chunkPos);
     }
 
     /** Returns the size of the current-tick queue. */
@@ -40,16 +36,14 @@ public class Queue {
     }
 
     /** Removes the element at the front of the current-tick queue and returns it. */
-    public static Entry pop() {
-        ChunkPos chunkPos = currentTickChunks.removeFirst();
-        return new Entry(chunkPos, waitTimeMap.get(chunkPos) == null ? 0 : waitTimeMap.get(chunkPos));
+    public static ChunkPos pop() {
+        return currentTickChunks.removeFirst();
     }
 
     /** Removes a specific chunk from the queue. */
     public static void remove(ChunkPos chunkPos) {
         currentTickChunks.remove(chunkPos);
         nextTickChunks.remove(chunkPos);
-        waitTimeMap.remove(chunkPos);
     }
 
     /** Shuffles items from the next-tick queue to the end of the current-tick queue. */
@@ -62,9 +56,5 @@ public class Queue {
     public static void clear() {
         currentTickChunks.clear();
         nextTickChunks.clear();
-        waitTimeMap.clear();
-    }
-
-    public record Entry(ChunkPos pos, int waitingFor) {
     }
 }
