@@ -2,7 +2,6 @@ package net.cerealcamera.immersive_snow_reloaded.hook;
 
 import glitchcore.event.EventManager;
 import net.cerealcamera.immersive_snow_reloaded.ImmersiveSnowReloadedEvents;
-import net.cerealcamera.immersive_snow_reloaded.SeasonalLogic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +17,7 @@ import sereneseasons.season.SeasonHooks;
 // https://github.com/Snownee/SnowRealMagic/blob/d6ea96f5a2eefc4bf25f233417e33f1e0690eef2/src/main/java/snownee/snow/compat/sereneseasons/SereneSeasonsCompat.java
 
 public class SereneSeasonsHook {
-    private static Season.SubSeason getPrevSeason(Season.SubSeason season) {
+    public static Season.SubSeason getPrevSeason(Season.SubSeason season) {
         return switch (season) {
             case EARLY_SPRING ->  Season.SubSeason.LATE_WINTER;
             case MID_SPRING -> Season.SubSeason.EARLY_SPRING;
@@ -40,39 +39,8 @@ public class SereneSeasonsHook {
             Level level = event.getLevel();
             if (level.isClientSide() || !level.dimension().identifier().toString().equals("minecraft:overworld")) return;
 
-            Season.SubSeason prevSeason = event.getPrevSeason();
-            Season.SubSeason newSeason = event.getNewSeason();
-
-            if (prevSeason != getPrevSeason(newSeason) && (newSeason.getSeason() == Season.WINTER || newSeason.getSeason() == Season.SPRING || newSeason == Season.SubSeason.LATE_AUTUMN)) {
-                setApproximateSeasonalTicks(level);
-            } else if (prevSeason.getSeason() != newSeason.getSeason()) {
-                if (newSeason.getSeason() == Season.WINTER || newSeason.getSeason() == Season.SPRING) {
-                    SeasonalLogic.setSeasonalTicks(0);
-                    if (newSeason.getSeason() == Season.SPRING)
-                        SeasonalLogic.setColdSeasonalTicks(0);
-                } else {
-                    SeasonalLogic.setSeasonalTicks(10000);
-                    SeasonalLogic.setColdSeasonalTicks(80000);
-                }
-            } else if (newSeason == Season.SubSeason.LATE_AUTUMN) {
-                SeasonalLogic.setColdSeasonalTicks(0);
-            }
-
-            ImmersiveSnowReloadedEvents.onSeasonChange((ServerLevel) level);
+            ImmersiveSnowReloadedEvents.onSeasonChange((ServerLevel) level, event.getPrevSeason(), event.getNewSeason());
         });
-    }
-
-    public static void setApproximateSeasonalTicks(Level level) {
-        Season.SubSeason season = getCurrentSubSeason(level);
-
-        if (season == Season.SubSeason.LATE_AUTUMN) {
-            SeasonalLogic.setSeasonalTicks(10000);
-            SeasonalLogic.setColdSeasonalTicks(40000);
-            return;
-        }
-
-        SeasonalLogic.setSeasonalTicks(season == Season.SubSeason.EARLY_SPRING || season == Season.SubSeason.EARLY_WINTER ? 4000 : 10000);
-        SeasonalLogic.setColdSeasonalTicks(season == Season.SubSeason.MID_SPRING ? 40000 : 80000);
     }
 
     public static boolean shouldMelt(Level level, Biome biome, BlockPos pos) {

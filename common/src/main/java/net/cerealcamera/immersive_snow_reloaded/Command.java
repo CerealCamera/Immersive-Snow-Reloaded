@@ -88,7 +88,7 @@ public class Command {
     }
 
     private static int all(CommandContext<CommandSourceStack> context) {
-        ImmersiveSnowReloadedEvents.onSeasonChange(context.getSource().getLevel());
+        Queue.addAll(context.getSource().getLevel());
         sendResponse(context, "Added all chunks to queue");
         return 1;
     }

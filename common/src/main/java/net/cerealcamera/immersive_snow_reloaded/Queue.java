@@ -1,5 +1,8 @@
 package net.cerealcamera.immersive_snow_reloaded;
 
+import net.cerealcamera.immersive_snow_reloaded.mixin.ChunkMapAccessor;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayList;
@@ -56,5 +59,19 @@ public class Queue {
     public static void clear() {
         currentTickChunks.clear();
         nextTickChunks.clear();
+    }
+
+    /** Adds all visible chunks to the queue. */
+    public static void addAll(ServerLevel level) {
+        if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
+
+        Queue.clear();
+        DeferredQueue.resetValues();
+        DeferredQueue.clear();
+
+        ChunkMapAccessor chunkMap = (ChunkMapAccessor) level.getChunkSource().chunkMap;
+        for (ChunkHolder chunk : chunkMap.getVisibleChunkMap().values()) {
+            Queue.tryAdd(chunk.getPos(), false);
+        }
     }
 }

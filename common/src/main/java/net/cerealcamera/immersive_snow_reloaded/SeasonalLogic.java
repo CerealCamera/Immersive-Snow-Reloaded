@@ -13,7 +13,7 @@ public class SeasonalLogic {
         savedData = level.getServer().getDataStorage().computeIfAbsent(SeasonalSavedData.ID);
 
         if (level.getServer().getDataStorage().get(SeasonalSavedData.ID) == null) {
-            SereneSeasonsHook.setApproximateSeasonalTicks(level);
+            setApproximateSeasonalTicks(level);
         }
     }
 
@@ -27,16 +27,16 @@ public class SeasonalLogic {
 
         // TODO: slower melting over time
         int seasonalTicks = 0;
-        if (season.getSeason() == Season.SPRING)
+        if (season.getSeason() != Season.WINTER)
             seasonalTicks = 1;
-        else if (season.getSeason() == Season.WINTER && level.getWeatherData().isRaining())
+        else if (level.getWeatherData().isRaining())
             seasonalTicks = 2;
 
-        int coldSeasonalTicks = 0;
-        if (season.getSeason() == Season.WINTER || season == Season.SubSeason.LATE_AUTUMN && level.getWeatherData().isRaining()) {
+        int coldSeasonalTicks;
+        if (season.getSeason() == Season.WINTER || season == Season.SubSeason.LATE_AUTUMN || season == Season.SubSeason.EARLY_SPRING && level.getWeatherData().isRaining()) {
             coldSeasonalTicks = 1;
             if (season.getSeason() == Season.WINTER) coldSeasonalTicks = 16;
-        } else if (season.getSeason() == Season.SPRING && season != Season.SubSeason.EARLY_SPRING) {
+        } else {
             coldSeasonalTicks = 16;
         }
 
@@ -60,5 +60,19 @@ public class SeasonalLogic {
         return getMaxDifference(lastProcessChance, lastColdProcessChance) >= Configuration.data.unsimulatedChunkUpdateThreshold
                 || (getProcessChance(false) == 1.0 || getProcessChance(false) == 0.0) && lastProcessChance != getProcessChance(false)
                 || (getProcessChance(true) == 1.0 || getProcessChance(true) == 0.0) && lastColdProcessChance != getProcessChance(true);
+    }
+
+    public static void setApproximateSeasonalTicks(Level level) {
+        Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
+
+        SeasonalLogic.setSeasonalTicks(season == Season.SubSeason.EARLY_SPRING || season == Season.SubSeason.EARLY_WINTER ? 4000 : 10000);
+        SeasonalLogic.setColdSeasonalTicks(season == Season.SubSeason.MID_SPRING || season == Season.SubSeason.LATE_AUTUMN ? 40000 : 80000);
+    }
+
+    public static void flipSeasonalTicks(boolean cold) {
+        if (cold)
+            savedData.setColdSeasonalTicks(80000 - savedData.getColdSeasonalTicks());
+        else
+            savedData.setSeasonalTicks(10000 - savedData.getSeasonalTicks());
     }
 }

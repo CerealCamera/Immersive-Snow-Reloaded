@@ -81,7 +81,7 @@ public class Logic {
                 return;
             }
 
-            Season season = SereneSeasonsHook.getCurrentSeason(level);
+            Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
 
             if (Mth.randomBetween(level.getRandom(), 0, 1) < getProcessChanceForBiome(level, biome, topPos)) {
                 if (removeLeafLitter(level, biome, topPos, topState, topWhitelisted))
@@ -89,8 +89,9 @@ public class Logic {
                         melt(level, biome, blockPos, topPos, blockState, topState, topWhitelisted, blockWhitelisted);
             } else if (!biome.coldEnoughToSnow(topPos, level.getSeaLevel())) {
                 // TODO: faster freezing in some cases?
-                if (season == Season.WINTER
-                        || (SereneSeasonsHook.isColdBiome(level, biome, topPos) && SereneSeasonsHook.getCurrentSubSeason(level) == Season.SubSeason.LATE_AUTUMN)) {
+                if (season.getSeason() == Season.WINTER
+                        || (SereneSeasonsHook.isColdBiome(level, biome, topPos)
+                        && (season == Season.SubSeason.LATE_AUTUMN || season == Season.SubSeason.EARLY_SPRING))) {
                     if (blockState.is(Blocks.ICE) && blockWhitelisted) {
                         Utils.setBlock(level, blockPos, IceBlock.meltsInto());
                         level.neighborChanged(blockPos, IceBlock.meltsInto().getBlock(), null);
@@ -102,13 +103,11 @@ public class Logic {
                         else if (SnowRealMagicHook.canMelt(blockState) && blockWhitelisted)
                             SnowRealMagicHook.melt(level, blockPos, blockState);
                     }
-                } else if (season == Season.SPRING && coldEnoughToSnowInWinter(level, biome, topPos)) {
+                } else if (coldEnoughToSnowInWinter(level, biome, topPos)) {
                     if ((topState.isAir() || topState.is(Blocks.LEAF_LITTER)) && Blocks.SNOW.defaultBlockState().canSurvive(level, topPos) && topWhitelisted) {
                         Utils.setBlock(level, topPos, Blocks.SNOW.defaultBlockState());
                     } else if (SNOW_REAL_MAGIC) {
-                        if (SnowRealMagicHook.canReplaceBlock(topState) && !SnowRealMagicHook.canMelt(topState) && topWhitelisted)
-                            SnowRealMagicHook.replaceBlock(level, topPos, topState);
-                        else if (SnowRealMagicHook.canReplaceBlock(blockState) && !SnowRealMagicHook.canMelt(blockState) && blockWhitelisted)
+                        if (!SnowRealMagicHook.replaceBlock(level, topPos, topState))
                             SnowRealMagicHook.replaceBlock(level, blockPos, blockState);
                     }
                 } else {
@@ -131,20 +130,17 @@ public class Logic {
         return true;
     }
 
-    /** Returns true if no blocks were processed. */
+    /** Returns true if no snowing nor freezing should happen. */
     private static boolean snowAndFreeze(ServerLevel level, Biome biome, BlockPos blockPos, BlockPos topPos, BlockState blockState, BlockState topState, boolean topWhitelisted, boolean blockWhitelisted) {
         if (biome.shouldSnow(level, topPos) && !topState.is(Blocks.SNOW) && Blocks.SNOW.defaultBlockState().canSurvive(level, topPos) && topWhitelisted) {
             Utils.setBlock(level, topPos, Blocks.SNOW.defaultBlockState());
         } else if (biome.shouldFreeze(level, blockPos, false) && !blockState.is(Blocks.ICE) && blockWhitelisted) {
             Utils.setBlock(level, blockPos, Blocks.ICE.defaultBlockState());
-        } else if (coldEnoughToSnow(level, biome, topPos)) {
+        } if (coldEnoughToSnow(level, biome, topPos)) {
             if (SNOW_REAL_MAGIC) {
-                if (SnowRealMagicHook.canReplaceBlock(topState) && !SnowRealMagicHook.canMelt(topState) && topWhitelisted) {
-                    SnowRealMagicHook.replaceBlock(level, topPos, topState);
+                if (SnowRealMagicHook.replaceBlock(level, topPos, topState)) {
                     return false;
-                }
-                else if (SnowRealMagicHook.canReplaceBlock(blockState) && !SnowRealMagicHook.canMelt(blockState) && blockWhitelisted) {
-                    SnowRealMagicHook.replaceBlock(level, blockPos, blockState);
+                } else if (SnowRealMagicHook.replaceBlock(level, blockPos, blockState)) {
                     return false;
                 }
             }
@@ -154,10 +150,10 @@ public class Logic {
                     SnowHook.replaceBlock(level, topPos);
                 else if (SnowHook.canReplaceBlock(blockState) && blockWhitelisted)
                     SnowHook.replaceBlock(level, blockPos);
-                else return true;
-            } else return true;
-        } else return true;
-        return false;
+            }
+            return false;
+        }
+        return true;
     }
 
     private static void melt(ServerLevel level, Biome biome, BlockPos blockPos, BlockPos topPos, BlockState blockState, BlockState topState, boolean topWhitelisted, boolean blockWhitelisted) {

@@ -12,12 +12,8 @@ import snownee.snow.block.*;
 import snownee.snow.compat.sereneseasons.SereneSeasonsCompat;
 
 public class SnowRealMagicHook {
-    public static boolean canReplaceBlock(BlockState state) {
-        return Hooks.canContainState(state);
-    }
-
-    public static void replaceBlock(ServerLevel world, BlockPos pos, BlockState state) {
-        Hooks.convert(world, pos, state, 1, 2, true);
+    public static boolean replaceBlock(ServerLevel world, BlockPos pos, BlockState state) {
+        return Hooks.convert(world, pos, state, 1, 2, true);
     }
 
     public static boolean canMelt(BlockState state) {
