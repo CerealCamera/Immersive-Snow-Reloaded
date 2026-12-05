@@ -25,6 +25,7 @@ public class SeasonalLogic {
     public static void incrementSeasonalTicks(ServerLevel level) {
         Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
 
+        // TODO: slower melting over time
         int seasonalTicks = 0;
         if (season.getSeason() == Season.SPRING)
             seasonalTicks = 1;
