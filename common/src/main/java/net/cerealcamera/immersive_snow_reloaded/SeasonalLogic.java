@@ -2,6 +2,7 @@ package net.cerealcamera.immersive_snow_reloaded;
 
 import net.cerealcamera.immersive_snow_reloaded.hook.SereneSeasonsHook;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import sereneseasons.api.season.Season;
 
@@ -13,21 +14,12 @@ public class SeasonalLogic {
 
         if (level.getServer().getDataStorage().get(SeasonalSavedData.ID) == null) {
             SereneSeasonsHook.setApproximateSeasonalTicks(level);
-        } else {
-            setSeasonalTicks(level, savedData.getSeasonalTicks());
-            setColdSeasonalTicks(level, savedData.getColdSeasonalTicks());
         }
     }
 
-    public static double getProcessChance(Level level, boolean cold, boolean strict) {
-        if (cold) {
-            Season.SubSeason season = SereneSeasonsHook.getCurrentSubSeason(level);
-
-            if (!strict && season.getSeason() == Season.AUTUMN && season != Season.SubSeason.LATE_AUTUMN)
-                return 0;
-            return savedData.getColdSeasonalTicks() / 64000.0;
-        }
-        return savedData.getSeasonalTicks() / 4000.0;
+    public static double getProcessChance(boolean cold) {
+        if (cold) return savedData.getColdSeasonalTicks() / 80000.0;
+        return savedData.getSeasonalTicks() / 10000.0;
     }
 
     public static void incrementSeasonalTicks(ServerLevel level) {
@@ -37,7 +29,7 @@ public class SeasonalLogic {
         if (season.getSeason() == Season.SPRING)
             seasonalTicks = 1;
         else if (season.getSeason() == Season.WINTER && level.getWeatherData().isRaining())
-            seasonalTicks = 1;
+            seasonalTicks = 2;
 
         int coldSeasonalTicks = 0;
         if (season.getSeason() == Season.WINTER || season == Season.SubSeason.LATE_AUTUMN && level.getWeatherData().isRaining()) {
@@ -51,11 +43,21 @@ public class SeasonalLogic {
         savedData.setColdSeasonalTicks(savedData.getColdSeasonalTicks() + coldSeasonalTicks);
     }
 
-    public static void setSeasonalTicks(Level level, int seasonalTicks) {
+    public static void setSeasonalTicks(int seasonalTicks) {
         savedData.setSeasonalTicks(seasonalTicks);
     }
 
-    public static void setColdSeasonalTicks(Level level, int coldSeasonalTicks) {
+    public static void setColdSeasonalTicks(int coldSeasonalTicks) {
         savedData.setColdSeasonalTicks(coldSeasonalTicks);
+    }
+
+    public static double getMaxDifference(double lastProcessChance, double lastColdProcessChance) {
+        return Mth.absMax(getProcessChance(false) - lastProcessChance, getProcessChance(true) - lastColdProcessChance);
+    }
+
+    public static boolean shouldRecalculate(double lastProcessChance, double lastColdProcessChance) {
+        return getMaxDifference(lastProcessChance, lastColdProcessChance) >= Configuration.data.unsimulatedChunkUpdateThreshold
+                || (getProcessChance(false) == 1.0 || getProcessChance(false) == 0.0) && lastProcessChance != getProcessChance(false)
+                || (getProcessChance(true) == 1.0 || getProcessChance(true) == 0.0) && lastColdProcessChance != getProcessChance(true);
     }
 }

@@ -4,21 +4,17 @@ import net.cerealcamera.immersive_snow_reloaded.mixin.ChunkMapAccessor;
 import net.cerealcamera.immersive_snow_reloaded.mixin.MinecraftServerInvoker;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 public class ImmersiveSnowReloadedEvents {
     private static final boolean SERENE_SEASONS = ModHooks.sereneSeasonsLoaded();
-    private static double lastProcessChance = 0.0f;
-    private static double lastColdProcessChance = 0.0f;
 
     public static void onLevelLoad(ServerLevel level) {
         if (SERENE_SEASONS) {
             SeasonalLogic.init(level);
-
-            lastProcessChance = SeasonalLogic.getProcessChance(level, false, false);
-            lastColdProcessChance = SeasonalLogic.getProcessChance(level, true, false);
+            DeferredQueue.resetValues();
+            DeferredQueue.clear();
         }
 
         Queue.clear();
@@ -26,6 +22,7 @@ public class ImmersiveSnowReloadedEvents {
 
     public static void onLevelUnload(ServerLevel level) {
         Queue.clear();
+        DeferredQueue.clear();
     }
 
     public static void onChunkLoad(ServerLevel level, ChunkAccess chunk) {
@@ -36,6 +33,7 @@ public class ImmersiveSnowReloadedEvents {
     public static void onChunkUnload(ServerLevel level, ChunkAccess chunk) {
         if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
         Queue.remove(chunk.getPos());
+        DeferredQueue.remove(chunk.getPos());
     }
 
     public static void onWorldTick(ServerLevel level) {
@@ -44,17 +42,7 @@ public class ImmersiveSnowReloadedEvents {
 
         if (SERENE_SEASONS) {
             SeasonalLogic.incrementSeasonalTicks(level);
-
-            if (Math.max(SeasonalLogic.getProcessChance(level, false, false) - lastProcessChance, SeasonalLogic.getProcessChance(level, true, false) - lastColdProcessChance) > 0.1) {
-                ChunkMapAccessor chunkMap = (ChunkMapAccessor) level.getChunkSource().chunkMap;
-                for (ChunkHolder chunkHolder : chunkMap.getVisibleChunkMap().values()) {
-                    if (!level.isPositionEntityTicking(chunkHolder.getPos().getWorldPosition()))
-                        Queue.tryAdd(chunkHolder.getPos(), false);
-                }
-
-                lastProcessChance = SeasonalLogic.getProcessChance(level, false, false);
-                lastColdProcessChance = SeasonalLogic.getProcessChance(level, true, false);
-            }
+            DeferredQueue.tick(level);
         }
 
         if (Queue.isEmpty()) {
@@ -62,7 +50,7 @@ public class ImmersiveSnowReloadedEvents {
             return;
         }
 
-        for (int i = 0; i < Mth.clamp(Queue.size(), 0, Configuration.data.maxChunksToProcessPerTick); i++) {
+        for (int i = 0; i < Math.min(Queue.size(), Configuration.data.maxChunksToProcessPerTick); i++) {
             ChunkPos chunkPos = Queue.pop();
 
             // Check that not only the chunk is loaded, but its neighbors too. This is because, when sending block
@@ -93,13 +81,12 @@ public class ImmersiveSnowReloadedEvents {
         if (!level.dimension().identifier().toString().equals("minecraft:overworld")) return;
 
         Queue.clear();
+        DeferredQueue.resetValues();
+        DeferredQueue.clear();
 
         ChunkMapAccessor chunkMap = (ChunkMapAccessor) level.getChunkSource().chunkMap;
         for (ChunkHolder chunk : chunkMap.getVisibleChunkMap().values()) {
             Queue.tryAdd(chunk.getPos(), false);
         }
-
-        lastProcessChance = SeasonalLogic.getProcessChance(level, false, false);
-        lastColdProcessChance = SeasonalLogic.getProcessChance(level, true, false);
     }
 }

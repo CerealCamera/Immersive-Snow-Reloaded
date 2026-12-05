@@ -47,18 +47,15 @@ public class SereneSeasonsHook {
                 setApproximateSeasonalTicks(level);
             } else if (prevSeason.getSeason() != newSeason.getSeason()) {
                 if (newSeason.getSeason() == Season.WINTER || newSeason.getSeason() == Season.SPRING) {
-                    SeasonalLogic.setSeasonalTicks(level, 0);
+                    SeasonalLogic.setSeasonalTicks(0);
                     if (newSeason.getSeason() == Season.SPRING)
-                        SeasonalLogic.setColdSeasonalTicks(level, 0);
-                } else if (newSeason.getSeason() == Season.SUMMER) {
-                    SeasonalLogic.setSeasonalTicks(level, 2000);
-                    SeasonalLogic.setColdSeasonalTicks(level, 32000);
+                        SeasonalLogic.setColdSeasonalTicks(0);
                 } else {
-                    SeasonalLogic.setSeasonalTicks(level, 3000);
-                    SeasonalLogic.setColdSeasonalTicks(level, 48000);
+                    SeasonalLogic.setSeasonalTicks(10000);
+                    SeasonalLogic.setColdSeasonalTicks(80000);
                 }
             } else if (newSeason == Season.SubSeason.LATE_AUTUMN) {
-                SeasonalLogic.setColdSeasonalTicks(level, 0);
+                SeasonalLogic.setColdSeasonalTicks(0);
             }
 
             ImmersiveSnowReloadedEvents.onSeasonChange((ServerLevel) level);
@@ -69,13 +66,13 @@ public class SereneSeasonsHook {
         Season.SubSeason season = getCurrentSubSeason(level);
 
         if (season == Season.SubSeason.LATE_AUTUMN) {
-            SeasonalLogic.setSeasonalTicks(level, 3000);
-            SeasonalLogic.setColdSeasonalTicks(level, 32000);
+            SeasonalLogic.setSeasonalTicks(10000);
+            SeasonalLogic.setColdSeasonalTicks(40000);
             return;
         }
 
-        SeasonalLogic.setSeasonalTicks(level, season == Season.SubSeason.EARLY_SPRING || season == Season.SubSeason.EARLY_WINTER ? 1500 : 4000);
-        SeasonalLogic.setColdSeasonalTicks(level, season == Season.SubSeason.MID_SPRING ? 32000 : 64000);
+        SeasonalLogic.setSeasonalTicks(season == Season.SubSeason.EARLY_SPRING || season == Season.SubSeason.EARLY_WINTER ? 4000 : 10000);
+        SeasonalLogic.setColdSeasonalTicks(season == Season.SubSeason.MID_SPRING ? 40000 : 80000);
     }
 
     public static boolean shouldMelt(Level level, Biome biome, BlockPos pos) {
@@ -102,8 +99,8 @@ public class SereneSeasonsHook {
         return coldEnoughToSnowInSeason(level, biome, pos, Season.SubSeason.LATE_AUTUMN);
     }
 
-    public static boolean isSeasonal(Biome biome) {
-        Holder<Biome> biomeHolder = Holder.direct(biome);
-        return !biomeHolder.is(ModTags.Biomes.BLACKLISTED_BIOMES) && !biomeHolder.is(ModTags.Biomes.TROPICAL_BIOMES);
+    public static boolean isSeasonal(Level level, BlockPos pos) {
+        Holder<Biome> biome = level.getBiome(pos);
+        return !biome.is(ModTags.Biomes.BLACKLISTED_BIOMES) && !biome.is(ModTags.Biomes.TROPICAL_BIOMES);
     }
 }

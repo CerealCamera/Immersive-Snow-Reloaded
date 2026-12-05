@@ -61,15 +61,13 @@ public class Logic {
         // Heightmaps always return the block they are looking for... plus one.
         // `topPos` and `topState` are the position and state of the *non-collision block* above (air, snow, etc.)
         // `blockPos` and `blockState` are the actual motion-blocking block (grass, ice, water, leaves, etc.)
-        Biome biome = level.getBiome(topPos).value();
-
-        if (SERENE_SEASONS)
-            if (!SereneSeasonsHook.isSeasonal(biome)) return;
 
         BlockPos blockPos = topPos.below();
 
         BlockState topState = level.getBlockState(topPos);
         BlockState blockState = level.getBlockState(blockPos);
+
+        Biome biome = level.getBiome(topPos).value();
 
         String topId = BuiltInRegistries.BLOCK.getKey(topState.getBlock()).toString();
         String blockId = BuiltInRegistries.BLOCK.getKey(blockState.getBlock()).toString();
@@ -78,6 +76,11 @@ public class Logic {
         boolean blockWhitelisted = isBlockWhitelisted(blockId) && isBlockStrictWhitelisted(blockId);
 
         if (SERENE_SEASONS) {
+            if (!SereneSeasonsHook.isSeasonal(level, topPos)) {
+                melt(level, biome, blockPos, topPos, blockState, topState, topWhitelisted, blockWhitelisted);
+                return;
+            }
+
             Season season = SereneSeasonsHook.getCurrentSeason(level);
 
             if (Mth.randomBetween(level.getRandom(), 0, 1) < getProcessChanceForBiome(level, biome, topPos)) {
@@ -85,7 +88,7 @@ public class Logic {
                     if (snowAndFreeze(level, biome, blockPos, topPos, blockState, topState, topWhitelisted, blockWhitelisted))
                         melt(level, biome, blockPos, topPos, blockState, topState, topWhitelisted, blockWhitelisted);
             } else if (!biome.coldEnoughToSnow(topPos, level.getSeaLevel())) {
-                // TODO: faster freezing in some cases
+                // TODO: faster freezing in some cases?
                 if (season == Season.WINTER
                         || (SereneSeasonsHook.isColdBiome(level, biome, topPos) && SereneSeasonsHook.getCurrentSubSeason(level) == Season.SubSeason.LATE_AUTUMN)) {
                     if (blockState.is(Blocks.ICE) && blockWhitelisted) {
@@ -206,10 +209,10 @@ public class Logic {
 
     private static boolean coldEnoughToSnowInWinter(Level level, Biome biome, BlockPos pos) {
         // TODO: figure out what checks are actually needed here
-        return SereneSeasonsHook.coldEnoughToSnowInSeason(level, biome, pos, Season.SubSeason.MID_WINTER) && (shouldMelt(level, biome, pos) || coldEnoughToSnow(level, biome, pos));
+        return SereneSeasonsHook.coldEnoughToSnowInSeason(level, biome, pos, Season.SubSeason.MID_WINTER);
     }
 
     public static double getProcessChanceForBiome(Level level, Biome biome, BlockPos blockPos) {
-        return SeasonalLogic.getProcessChance(level, SereneSeasonsHook.isColdBiome(level, biome, blockPos), true);
+        return SeasonalLogic.getProcessChance(SereneSeasonsHook.isColdBiome(level, biome, blockPos));
     }
 }

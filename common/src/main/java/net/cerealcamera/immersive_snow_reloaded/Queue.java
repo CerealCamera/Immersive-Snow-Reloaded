@@ -12,7 +12,7 @@ public class Queue {
     /** Queue for chunks to be processed in the next tick. */
     private static final ArrayList<ChunkPos> nextTickChunks = new ArrayList<>();
 
-    /** Tries to add a chunk to the queue, only if it has been forgotten. */
+    /** Adds a chunk to the queue if it isn't in it already. */
     public static void tryAdd(ChunkPos chunkPos, boolean currentTick) {
         if (!currentTickChunks.contains(chunkPos) && !nextTickChunks.contains(chunkPos)) {
             add(chunkPos, currentTick);

@@ -6,8 +6,7 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "ChunkMapAccessor",
-    "MinecraftServerInvoker",
-    "ServerLevelMixin"
+    "MinecraftServerInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

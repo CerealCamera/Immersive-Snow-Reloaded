@@ -15,8 +15,8 @@ public class SeasonalSavedData extends SavedData {
             Identifier.fromNamespaceAndPath(ImmersiveSnowReloaded.MOD_ID, "seasonal_data"),
             SeasonalSavedData::new,
             RecordCodecBuilder.create(instance -> instance.group(
-                    Codec.intRange(0, 4000).fieldOf("seasonalTicks").forGetter(sd -> sd.seasonalTicks),
-                    Codec.intRange(0, 64000).fieldOf("coldSeasonalTicks").forGetter(sd -> sd.coldSeasonalTicks)
+                    Codec.intRange(0, 10000).fieldOf("seasonalTicks").forGetter(sd -> sd.seasonalTicks),
+                    Codec.intRange(0, 80000).fieldOf("coldSeasonalTicks").forGetter(sd -> sd.coldSeasonalTicks)
             ).apply(instance, SeasonalSavedData::new)),
             null
     );
@@ -37,12 +37,12 @@ public class SeasonalSavedData extends SavedData {
     }
 
     public void setSeasonalTicks(int seasonalTicks) {
-        this.seasonalTicks = Mth.clamp(seasonalTicks, 0, 4000);
+        this.seasonalTicks = Mth.clamp(seasonalTicks, 0, 10000);
         setDirty();
     }
 
     public void setColdSeasonalTicks(int coldSeasonalTicks) {
-        this.coldSeasonalTicks = Mth.clamp(coldSeasonalTicks, 0, 64000);
+        this.coldSeasonalTicks = Mth.clamp(coldSeasonalTicks, 0, 80000);
         setDirty();
     }
 }
